@@ -42,6 +42,10 @@ FIRST_RESULTS_DAYS = 14
 
 STORAGE_VERSION = 1
 
+# Event fired when a sync brings newer data: a new last day (electricity) or a new last month (gas). Not on the first
+# import, nor again after a restart: the last data announced is kept in the storage of the entry.
+EVENT_NEW_DATA = f"{DOMAIN}_new_data"
+
 # Statistic keys, appended to the prefix of the supply.
 STAT_ENERGY = "consumo"
 STAT_COST = "costo"

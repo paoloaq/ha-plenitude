@@ -46,6 +46,7 @@ It is an integration, not an add-on: it works with every installation type (Home
 - [Installation](#installation)
 - [Configuration](#configuration)
 - [What you get](#what-you-get)
+- [Automations](#automations)
 - [Cards](#cards)
 - [How it works](#how-it-works)
 - [Languages](#languages)
@@ -211,6 +212,27 @@ costs, *Gas cost of the last month*.
 consumption* (*Plenitude gas consumo* on an Italian server), and its cost statistic as total costs.
 
 The cards show electricity only.
+
+## Automations
+When a sync brings newer data the integration fires the event `plenitude_new_data`: for electricity when a new day
+arrives, for gas when a new month is read. It is not fired by the first import, nor again after a restart. Data of the
+event: `entry_id`, `title`, `commodity` (`luce` or `gas`), `last_day`, for gas `last_month` (`YYYY-MM`), `consumption`
+with its `unit` (kWh, or m³ for gas: of the day for electricity, of the month for gas) and `cost` (`null` without
+prices or costs).
+
+```yaml
+triggers:
+  - trigger: event
+    event_type: plenitude_new_data
+    event_data:
+      commodity: gas
+actions:
+  - action: notify.notify
+    data:
+      message: >-
+        Gas {{ trigger.event.data.last_month }}: {{ trigger.event.data.consumption }}
+        {{ trigger.event.data.unit }}
+```
 
 ## Cards
 The integration ships two cards and loads them on every dashboard by itself. You do not need to install them or

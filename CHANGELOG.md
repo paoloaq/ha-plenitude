@@ -6,6 +6,11 @@ All notable changes to this project are listed here. The format follows
 
 ## [Unreleased]
 
+### Added
+- **Event `plenitude_new_data`** when a sync brings newer data: a new day for electricity, a new month for gas, with its
+  consumption, unit and cost, for automations (for example a notification when the gas reading arrives). Not fired by
+  the first import, nor again after a restart: the last data announced is kept in the storage of the entry.
+
 ### Fixed
 - Gas: a value of the current month (a self-reading, for example) was spread over all the days of the month, future
   days included. The current month is now spread only once it is over; until then only its real days before today

@@ -25,6 +25,7 @@ import logging
 from collections.abc import Mapping
 from datetime import date
 from functools import partial
+from typing import Any
 
 from homeassistant.components.recorder.models import StatisticData, StatisticMeanType, StatisticMetaData
 from homeassistant.components.recorder.statistics import async_add_external_statistics
@@ -270,6 +271,18 @@ class GasCoordinator(PlenitudeCoordinator):
         self._state["gas_written"] = written
         self._state["price_signature"] = signature
         await self._written()
+
+    def _event_data(self, data: PlenitudeData) -> tuple[str, dict[str, Any]] | None:
+        """Gas is news once a month: the mark is the last month with a reading."""
+        if data.last_month is None:
+            return None
+        return data.last_month.isoformat()[:7], {
+            "last_month": data.last_month.isoformat()[:7],
+            "last_day": data.last_day.isoformat() if data.last_day else None,
+            "consumption": data.last_month_volume,
+            "unit": UnitOfVolume.CUBIC_METERS,
+            "cost": data.last_month_cost,
+        }
 
     def _gas_summary(self, series: dict[date, float]) -> PlenitudeData:
         """The last day and the last month with consumption."""
