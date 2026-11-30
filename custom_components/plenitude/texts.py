@@ -22,6 +22,7 @@ TEXTS = {
         "estimate": "{name} (stima)",
         "gas_title": "Plenitude gas",
         "gas_model": "Fornitura gas",
+        "monthly": "solo letture mensili",
     },
     ENGLISH: {
         "title": "Plenitude electricity",
@@ -32,6 +33,7 @@ TEXTS = {
         "estimate": "{name} (estimate)",
         "gas_title": "Plenitude gas",
         "gas_model": "Gas supply",
+        "monthly": "monthly readings only",
     },
 }
 

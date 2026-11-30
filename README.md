@@ -61,7 +61,8 @@ It is an integration, not an add-on: it works with every installation type (Home
   supported).
 - An **electricity** supply for which the customer area shows the consumption analysis (consumption every
   15 minutes, usually available with second-generation smart meters), or a **gas** supply for which it shows the
-  consumption (monthly, or daily with the meters that send daily readings).
+  consumption (monthly, or daily with the meters that send daily readings). Without the consumption analysis, the
+  supplies are read from the **monthly meter readings** (see [below](#supplies-without-the-consumption-analysis)).
 
 ## Installation
 
@@ -211,6 +212,19 @@ costs, *Gas cost of the last month*.
 consumption* (*Plenitude gas consumo* on an Italian server), and its cost statistic as total costs.
 
 The cards show electricity only.
+
+### Supplies without the consumption analysis
+Some accounts have no consumption analysis in the customer area (only the monthly consumption of the meter, the chart
+of the bills). Their supplies are offered too, marked *monthly readings only*, and read from the meter readings:
+
+- each reading covers the days from the previous reading to its date (the first one, one month back), and its value is
+  spread evenly over those days;
+- electricity: the statistics of consumption, of the three bands F1, F2, F3 and, with a price or costs, of the cost,
+  each band at its own price; gas: as above, in m³;
+- the readings are kept: one that the customer area no longer lists stays in the statistics.
+
+These entries have no hours and no categories: the cards do not show them. An entry stays monthly also if the
+consumption analysis appears later: to switch to the hourly data, remove it and add it again.
 
 ## Cards
 The integration ships two cards and loads them on every dashboard by itself. You do not need to install them or
@@ -366,8 +380,8 @@ To report a vulnerability, see [SECURITY.md](SECURITY.md).
 ## Limitations
 - Home Assistant statistics are hourly: the 15-minute values are summed by hour.
 - Categories are estimates of Plenitude and come only day by day.
-- The monthly values by band of the customer area are not used: they do not match calendar months (they look
-  like reading or billing periods).
+- The monthly values by band of the customer area are used only for the supplies without the consumption analysis:
+  they follow the reading dates, and each one is an even split over its days, not a measure.
 - The cost is an estimate from the prices, costs and percentages you enter: bills also contain adjustments and
   estimated readings that the integration cannot know.
 - Gas comes month by month: the days of a month without daily readings are an even split of its value, not a

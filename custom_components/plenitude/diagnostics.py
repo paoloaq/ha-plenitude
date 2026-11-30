@@ -49,6 +49,10 @@ async def async_get_config_entry_diagnostics(hass: HomeAssistant, entry: Plenitu
         "supply": {
             "found": supply is not None,
             "consumption_analysis": bool(supply and supply.contract_id and supply.house_id),
+            # Supplies without the analysis: how many monthly readings are kept (their values are not shown).
+            "monthly_readings": (
+                None if coordinator.needs_analysis else len(coordinator._state.get("monthly_readings") or [])
+            ),
         },
         "sync": {
             "last_update_success": coordinator.last_update_success,

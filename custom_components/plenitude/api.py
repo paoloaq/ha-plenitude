@@ -121,6 +121,12 @@ class Supply:
     analysis: bool | None = None  # ``flagMidori`` of the list of supplies: the consumption analysis is available
     status: str | None = None  # ``status`` of the list of supplies, for example ``ATTIVO``
     user_type: str | None = None  # ``tipoUtente``: ``RETAIL`` (households) or ``PMI`` (businesses)
+    pdf: str | None = None  # ``codicePdf`` of the list of supplies: ties the supply to its ``consumptionData`` entry
+
+    @property
+    def monthly_only(self) -> bool:
+        """Without the consumption analysis (no entry in the energy profile): only the monthly readings."""
+        return not self.contract_id or not self.house_id
 
     @property
     def is_gas(self) -> bool:
@@ -174,6 +180,20 @@ class MonthConsumption:
     status: str | None
     days: dict[str, dict[date, float]]
     names: dict[str, str]
+
+
+@dataclass
+class MonthlyReading:
+    """One meter reading of ``consumptionData``: the consumption from the previous reading to ``end``.
+
+    ``total`` is in kWh for electricity, in Smc for gas; ``bands`` has the kWh per time band (``f1``, ``f2``,
+    ``f3``) for electricity and is empty for gas.
+    """
+
+    month: tuple[int, int]
+    end: date
+    total: float
+    bands: dict[str, float]
 
 
 @dataclass
@@ -342,6 +362,62 @@ def _gas_month(entry: dict[str, Any]) -> tuple[int, int] | None:
         local = datetime.fromtimestamp(start, ROME)
         return local.year, local.month
     return None
+
+
+# ``type`` of the entries of ``consumptionData``.
+READINGS_POWER = "LUCE"
+READINGS_GAS = "GAS"
+
+
+def _reading_date(value: Any) -> date | None:
+    """``lastReadingDate`` of ``consumptionData``: ``dd/mm/yyyy``."""
+    try:
+        return datetime.strptime(str(value), "%d/%m/%Y").date()
+    except ValueError:
+        return None
+
+
+def _number(value: Any) -> float | None:
+    return float(value) if isinstance(value, int | float) and not isinstance(value, bool) else None
+
+
+def monthly_readings(entries: list[dict[str, Any]], supply: Supply) -> list[MonthlyReading]:
+    """The readings of ``supply`` among the entries of ``consumptionData`` (capture of 2026-11-30).
+
+    An entry belongs to a supply by its ``pdf`` (the ``codicePdf`` of the list of supplies); without it, by its
+    ``type`` when the account has a single entry of that type. A reading still ``isPartial`` is left out: it does
+    not cover its whole period yet. ``numericalMonth`` is 0-based.
+    """
+    kind = READINGS_GAS if supply.is_gas else READINGS_POWER
+    same_kind = [e for e in entries if str(e.get("type") or "").upper() == kind]
+    mine = [e for e in same_kind if supply.pdf and e.get("pdf") == supply.pdf]
+    if not mine and len(same_kind) == 1 and (not supply.pdf or not same_kind[0].get("pdf")):
+        mine = same_kind
+    readings: dict[date, MonthlyReading] = {}
+    for entry in mine:
+        for item in entry.get("consumptions") or []:
+            end = _reading_date(item.get("lastReadingDate"))
+            month = _number(item.get("numericalMonth"))
+            if end is None or month is None or item.get("isPartial"):
+                continue
+            try:
+                year = int(item.get("year"))
+            except (TypeError, ValueError):
+                continue
+            if supply.is_gas:
+                total = _number(item.get("consumptions"))
+                bands: dict[str, float] = {}
+            else:
+                bands = {
+                    band: value
+                    for band, key in (("f1", "consumptionsF1"), ("f2", "consumptionsF2"), ("f3", "consumptionsF3"))
+                    if (value := _number(item.get(key))) is not None
+                }
+                total = sum(bands.values()) if bands else _number(item.get("consumptions"))
+            if total is None:
+                continue
+            readings[end] = MonthlyReading(month=(year, int(month) + 1), end=end, total=total, bands=bands)
+    return [readings[end] for end in sorted(readings)]
 
 
 class PlenitudeClient:
@@ -625,6 +701,7 @@ class PlenitudeClient:
                 analysis=item.get("flagMidori") if isinstance(item.get("flagMidori"), bool) else None,
                 status=item.get("status") or None,
                 user_type=item.get("tipoUtente") or None,
+                pdf=item.get("codicePdf") or None,
             )
             for item in (data or {}).get("fornitura", [])
         ]
@@ -762,3 +839,8 @@ class PlenitudeClient:
         """Monthly consumption per time band F1/F2/F3 (kWh, billing data), raw as returned."""
         data = await self._service("GET", "/api/consumptionData", params={"codiceContoCliente": account.account_code})
         return (data or {}).get("supplies", [])
+
+    async def get_monthly_readings(self, account: Account, supply: Supply) -> list[MonthlyReading]:
+        """The meter readings of a supply (``consumptionData``): what the customer area shows also without the
+        consumption analysis."""
+        return monthly_readings(await self.get_monthly_by_band(account), supply)

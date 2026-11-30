@@ -33,7 +33,16 @@ from homeassistant.helpers.selector import (
 
 from .api import PlenitudeAuthError, PlenitudeClient, PlenitudeError, PlenitudeSessionExpired, Supply, safe_error
 from .bands import PRICE_FIELDS, PRICE_MODE, PRICE_MODES, PRICE_NONE, PRICE_SINGLE
-from .const import COMMODITY_GAS, COMMODITY_POWER, CONF_COMMODITY, CONF_SUPPLY, DOMAIN, supply_key
+from .const import (
+    COMMODITY_GAS,
+    COMMODITY_POWER,
+    CONF_COMMODITY,
+    CONF_SOURCE,
+    CONF_SUPPLY,
+    DOMAIN,
+    SOURCE_MONTHLY,
+    supply_key,
+)
 from .const import VERSION as INTEGRATION_VERSION
 from .coordinator import PlenitudeConfigEntry, commodity
 from .costs import (
@@ -121,11 +130,13 @@ async def _usable_supplies(hass: HomeAssistant, email: str, password: str) -> li
             await client.logout(account)
     finally:
         session.detach()  # the connector is shared with Home Assistant: detach, do not close
-    usable = [s for s in supplies if s.code and s.contract_id and s.house_id]
-    if not usable:
+    # A supply without the consumption analysis (``flagMidori`` false) is offered too, read from the monthly readings.
+    # One with the analysis but not in the energy profile yet (a new supply) is not: it would stay monthly for good.
+    usable = [s for s in supplies if s.code and (not s.monthly_only or s.analysis is False)]
+    if not usable or any(s.monthly_only for s in usable):
         # What the account has, without its codes: enough for a bug report.
-        _LOGGER.warning(
-            "Plenitude %s: no supply with the consumption analysis; supplies of the account: %s",
+        _LOGGER.info(
+            "Plenitude %s: supplies of the account: %s",
             INTEGRATION_VERSION,
             ", ".join(s.summary() for s in supplies) or "none",
         )
@@ -139,6 +150,8 @@ def _commodity(supply: Supply) -> str:
 def _label(supply: Supply, lang: str) -> str:
     code = f"{'PDR' if supply.is_gas else 'POD'} …{supply.code[-4:]}"
     name = text(lang, "gas_title" if supply.is_gas else "title")
+    if supply.monthly_only:
+        code = f"{code}, {text(lang, 'monthly')}"
     return f"{name}: {supply.address} ({code})" if supply.address else f"{name} ({code})"
 
 
@@ -235,7 +248,12 @@ class PlenitudeConfigFlow(ConfigFlow, domain=DOMAIN):
             title = f"{title} …{supply.code[-4:]}"
         return self.async_create_entry(
             title=title,
-            data={**self._credentials, CONF_SUPPLY: key, CONF_COMMODITY: _commodity(supply)},
+            data={
+                **self._credentials,
+                CONF_SUPPLY: key,
+                CONF_COMMODITY: _commodity(supply),
+                **({CONF_SOURCE: SOURCE_MONTHLY} if supply.monthly_only else {}),
+            },
             options={PRICE_MODE: PRICE_NONE},
         )
 

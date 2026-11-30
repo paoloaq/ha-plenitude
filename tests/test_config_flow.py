@@ -305,8 +305,9 @@ async def test_the_throw_away_login_is_closed(hass: HomeAssistant, refused: bool
     assert (portal.logins, portal.logouts) == (1, 1)
 
 
-async def test_no_usable_supply_is_described_without_codes(hass: HomeAssistant) -> None:
-    """Without a usable supply the log says what the account has (kind, status, analysis), not its codes."""
+async def test_supply_without_analysis_is_offered_and_described_without_codes(hass: HomeAssistant) -> None:
+    """A supply without the analysis is offered (monthly readings); the log says what the account has (kind, status,
+    analysis), not its codes."""
     portal = FakePortal()
     client = FakeClient(portal)
     client.get_supplies = AsyncMock(
@@ -322,7 +323,8 @@ async def test_no_usable_supply_is_described_without_codes(hass: HomeAssistant) 
     logger.addHandler(handler)
     try:
         with patch("custom_components.plenitude.config_flow.PlenitudeClient", return_value=client):
-            assert await _usable_supplies(hass, "test@example.com", "secret") == []
+            usable = await _usable_supplies(hass, "test@example.com", "secret")
+            assert [s.monthly_only for s in usable] == [True]
     finally:
         logger.removeHandler(handler)
     assert any("supplies of the account: GAS (ATTIVO, RETAIL, analysis no)" in m for m in messages)

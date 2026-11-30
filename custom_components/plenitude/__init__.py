@@ -20,8 +20,16 @@ from homeassistant.helpers.update_coordinator import UpdateFailed
 from . import websocket
 from .api import PlenitudeError, safe_error
 from .const import CARDS_FILE, CARDS_URL, COMMODITY_GAS, DOMAIN
-from .coordinator import PlenitudeConfigEntry, PlenitudeCoordinator, async_close_login, commodity, cost_items
+from .coordinator import (
+    PlenitudeConfigEntry,
+    PlenitudeCoordinator,
+    async_close_login,
+    commodity,
+    cost_items,
+    is_monthly,
+)
 from .gas import GasCoordinator
+from .monthly import MonthlyGasCoordinator, MonthlyPowerCoordinator
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -52,7 +60,11 @@ async def _async_register_cards(hass: HomeAssistant) -> None:
 
 
 async def async_setup_entry(hass: HomeAssistant, entry: PlenitudeConfigEntry) -> bool:
-    coordinator_class = GasCoordinator if commodity(entry) == COMMODITY_GAS else PlenitudeCoordinator
+    gas = commodity(entry) == COMMODITY_GAS
+    if is_monthly(entry):
+        coordinator_class: type[PlenitudeCoordinator] = MonthlyGasCoordinator if gas else MonthlyPowerCoordinator
+    else:
+        coordinator_class = GasCoordinator if gas else PlenitudeCoordinator
     coordinator = coordinator_class(hass, entry)
     try:
         # Session and supply first: a refused login starts the re-authentication (ConfigEntryAuthFailed

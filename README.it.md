@@ -61,7 +61,8 @@ Un'integrazione di Home Assistant che porta in Home Assistant i consumi di luce 
   supportato).
 - Una fornitura di **luce** per cui l'area clienti mostra l'analisi dei consumi (consumi ogni 15 minuti, di solito
   disponibili con i contatori elettronici di seconda generazione), o una fornitura di **gas** per cui mostra i
-  consumi (mensili, o giornalieri con i contatori che mandano letture giornaliere).
+  consumi (mensili, o giornalieri con i contatori che mandano letture giornaliere). Senza l'analisi dei consumi, le
+  forniture vengono lette dalle **letture mensili del contatore** (vedi [sotto](#forniture-senza-analisi-dei-consumi)).
 
 ## Installazione
 
@@ -210,6 +211,20 @@ dei costi, *Costo gas dell'ultimo mese*.
 *Plenitude gas consumo*, e la sua statistica del costo come costi totali.
 
 Le card mostrano solo la luce.
+
+### Forniture senza analisi dei consumi
+Alcuni account non hanno l'analisi dei consumi nell'area clienti (solo i consumi mensili del contatore, il grafico
+delle bollette). Le loro forniture vengono proposte lo stesso, segnate *solo letture mensili*, e lette dalle letture
+del contatore:
+
+- ogni lettura copre i giorni dalla lettura precedente alla sua data (la prima, un mese indietro), e il suo valore
+  viene diviso in parti uguali su quei giorni;
+- luce: le statistiche del consumo, delle tre fasce F1, F2, F3 e, con un prezzo o dei costi, del costo, ogni fascia al
+  suo prezzo; gas: come sopra, in m³;
+- le letture vengono conservate: una che l'area clienti non elenca più resta nelle statistiche.
+
+Queste voci non hanno ore né categorie: le card non le mostrano. Una voce resta mensile anche se l'analisi dei consumi
+compare più tardi: per passare ai dati orari, rimuovila e aggiungila di nuovo.
 
 ## Card
 L'integrazione porta con sé due card e le carica da sola in ogni dashboard: non vanno installate né aggiunte alle
@@ -367,8 +382,8 @@ Per segnalare una vulnerabilità vedi [SECURITY.md](SECURITY.md).
 ## Limiti
 - Le statistiche di Home Assistant sono orarie: i valori ogni 15 minuti si sommano per ora.
 - Le categorie sono stime di Plenitude e arrivano solo giorno per giorno.
-- I valori mensili per fascia dell'area clienti non sono usati: non coincidono con i mesi di calendario (sembrano
-  periodi di lettura o di fatturazione).
+- I valori mensili per fascia dell'area clienti sono usati solo per le forniture senza analisi dei consumi: seguono le
+  date di lettura, e ognuno è diviso in parti uguali sui suoi giorni, non una misura.
 - Il costo è una stima dai prezzi, dai costi e dalle percentuali che inserisci: le bollette contengono anche
   conguagli e letture stimate che l'integrazione non può conoscere.
 - Il gas arriva mese per mese: i giorni di un mese senza letture giornaliere sono una divisione in parti uguali del

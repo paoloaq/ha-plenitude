@@ -15,7 +15,7 @@
       },
       "supply": {
         "title": "Fornitura",
-        "description": "Nell'account ci sono più forniture con l'analisi dei consumi (luce o gas): scegli quella da importare. Per le altre aggiungi di nuovo l'integrazione.",
+        "description": "Nell'account ci sono più forniture (luce o gas): scegli quella da importare. Quelle senza analisi dei consumi vengono lette dalle letture mensili del contatore. Per le altre aggiungi di nuovo l'integrazione.",
         "data": {
           "supply": "Fornitura"
         }
@@ -31,7 +31,7 @@
     "error": {
       "invalid_auth": "Credenziali rifiutate da Plenitude (o richiesta una verifica aggiuntiva).",
       "cannot_connect": "Impossibile contattare l'area clienti Plenitude (il motivo è nel log di Home Assistant).",
-      "no_supplies": "Nell'account non c'è una fornitura luce o gas con l'analisi dei consumi.",
+      "no_supplies": "Nell'account non c'è una fornitura luce o gas.",
       "supply_missing": "La fornitura configurata non è più in questo account.",
       "unknown": "Errore inatteso: vedi il log di Home Assistant.",
       "portal_refused": "Plenitude ha accettato il login, ma l'area clienti rifiuta i dati del conto. Controlla che l'area clienti funzioni da un browser, poi riprova più tardi. Se succede ancora, accendi il log di debug (vedi il README) e apri una segnalazione."

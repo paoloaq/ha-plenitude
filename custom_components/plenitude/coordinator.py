@@ -61,6 +61,7 @@ from .const import (
     CATEGORY_PREFIX,
     COMMODITY_POWER,
     CONF_COMMODITY,
+    CONF_SOURCE,
     CONF_SUPPLY,
     DOMAIN,
     FIRST_RESULTS_DAYS,
@@ -71,6 +72,7 @@ from .const import (
     RECHECK_DAYS,
     REQUEST_PAUSE,
     SESSION_EXPIRATION,
+    SOURCE_MONTHLY,
     STAT_COST,
     STAT_ENERGY,
     STORAGE_VERSION,
@@ -91,6 +93,11 @@ type PlenitudeConfigEntry = ConfigEntry[PlenitudeCoordinator]
 def commodity(entry: ConfigEntry) -> str:
     """``luce`` or ``gas``: the entries made before gas was supported are electricity."""
     return str(entry.data.get(CONF_COMMODITY, COMMODITY_POWER))
+
+
+def is_monthly(entry: ConfigEntry) -> bool:
+    """An entry fed by the monthly readings (``consumptionData``): a supply without the consumption analysis."""
+    return entry.data.get(CONF_SOURCE) == SOURCE_MONTHLY
 
 
 def cost_items(entry: ConfigEntry) -> list[CostItem]:
@@ -157,6 +164,9 @@ class PlenitudeCoordinator(DataUpdateCoordinator[PlenitudeData]):
     """One electricity supply of one Plenitude account (``gas.GasCoordinator`` reads a gas supply)."""
 
     commodity = COMMODITY_POWER
+    # The consumption analysis (contract and house of the energy profile) is needed: ``monthly`` reads the monthly
+    # readings of the supplies without it.
+    needs_analysis = True
 
     config_entry: PlenitudeConfigEntry
 
@@ -338,16 +348,18 @@ class PlenitudeCoordinator(DataUpdateCoordinator[PlenitudeData]):
         cached = self._state.get("supply") or {}
         if cached.get(CONF_SUPPLY) != self.config_entry.data[CONF_SUPPLY]:
             return False
-        if not all(cached.get(key) for key in ("client_code", "account_code", "contract_id", "house_id")):
+        needed = ("client_code", "account_code", "contract_id", "house_id")[: 4 if self.needs_analysis else 2]
+        if not all(cached.get(key) for key in needed):
             return False
         self._account = Account(client_code=cached["client_code"], account_code=cached["account_code"])
         self.supply = Supply(
             kind=cached.get("kind") or "",
             pod=None,  # not stored: the requests need the contract and the house only
             pdr=None,
-            contract_id=cached["contract_id"],
-            house_id=cached["house_id"],
+            contract_id=cached.get("contract_id"),
+            house_id=cached.get("house_id"),
             contract_power=cached.get("contract_power"),
+            pdf=cached.get("pdf"),
         )
         return True
 
@@ -363,7 +375,7 @@ class PlenitudeCoordinator(DataUpdateCoordinator[PlenitudeData]):
         wanted = self.config_entry.data[CONF_SUPPLY]
         for supply in supplies:
             if self._is_mine(supply, wanted):
-                if not supply.contract_id or not supply.house_id:
+                if self.needs_analysis and supply.monthly_only:
                     raise UpdateFailed(translation_domain=DOMAIN, translation_key="analysis_unavailable")
                 self._account, self.supply = account, supply
                 self._state["supply"] = {
@@ -374,6 +386,7 @@ class PlenitudeCoordinator(DataUpdateCoordinator[PlenitudeData]):
                     "contract_id": supply.contract_id,
                     "house_id": supply.house_id,
                     "contract_power": supply.contract_power,
+                    "pdf": supply.pdf,
                     "checked": dt_util.now(ROME).date().isoformat(),
                 }
                 return

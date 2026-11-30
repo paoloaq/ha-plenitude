@@ -15,7 +15,7 @@
       },
       "supply": {
         "title": "Supply",
-        "description": "The account has more than one supply with the consumption analysis (electricity or gas): choose the one to import. Add the integration again for the others.",
+        "description": "The account has more than one supply (electricity or gas): choose the one to import. Those without the consumption analysis are read from the monthly meter readings. Add the integration again for the others.",
         "data": {
           "supply": "Supply"
         }
@@ -31,7 +31,7 @@
     "error": {
       "invalid_auth": "Credentials refused by Plenitude (or an additional verification is required).",
       "cannot_connect": "Cannot reach the Plenitude customer area (the reason is in the Home Assistant log).",
-      "no_supplies": "The account has no electricity or gas supply with the consumption analysis.",
+      "no_supplies": "The account has no electricity or gas supply.",
       "supply_missing": "The configured supply is no longer in this account.",
       "unknown": "Unexpected error: see the Home Assistant log.",
       "portal_refused": "Plenitude accepted the login, but the customer area refuses the data of the account. Check that the customer area works in a browser, then try again later. If it keeps happening, turn on the debug log (see the README) and open an issue."

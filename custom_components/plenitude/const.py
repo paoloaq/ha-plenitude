@@ -17,6 +17,10 @@ CONF_SUPPLY = "supply"  # key of the supply: hash of the POD (PDR for gas), neve
 CONF_COMMODITY = "commodity"
 COMMODITY_POWER = "luce"
 COMMODITY_GAS = "gas"
+# Source of the data of the entry: missing for the consumption analysis (hours for electricity, months or days for
+# gas), ``monthly`` for a supply without it, read from the monthly meter readings of ``consumptionData``.
+CONF_SOURCE = "source"
+SOURCE_MONTHLY = "monthly"
 
 # The Gigya session lasts what the login asks for: 30 days were granted on 2026-11-22.
 SESSION_EXPIRATION = 30 * 24 * 3600

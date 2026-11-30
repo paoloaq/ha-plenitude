@@ -6,6 +6,13 @@ All notable changes to this project are listed here. The format follows
 
 ## [Unreleased]
 
+### Added
+- **Supplies without the consumption analysis** ([#4](https://github.com/paoloaq/ha-plenitude/issues/4)). The
+  configuration offers them too, marked *monthly readings only*, and reads them from the monthly meter readings of the
+  customer area (`consumptionData`): each reading is spread evenly over the days from the previous reading to its date.
+  Electricity: consumption, bands F1, F2, F3 and cost (each band at its own price); gas: m³ and cost. The readings are
+  kept in the storage of the entry, so one that is no longer listed stays. The cards do not show these entries.
+
 ### Fixed
 - Gas: a value of the current month (a self-reading, for example) was spread over all the days of the month, future
   days included. The current month is now spread only once it is over; until then only its real days before today

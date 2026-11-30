@@ -65,7 +65,7 @@ All under `https://eniplenitude.com/serviceDAp`, with the portal cookies.
 | `GET /api/contiServices/conti/{account}/lista-forniture` | supplies (POD, address, contract) |
 | `POST /api/profilo-energetico-services/{account}/users/{customer}/supplies` | supplies with the consumption analysis (house and contract ids, `contractPower` in kW). Body `{"pod": …, "pdr": …}`: as the web app, the POD of the electricity supply and the PDR of the first gas supply (`""` if none), asked only when a supply of the list has `flagMidori: true` |
 | `POST /api/profilo-energetico-services/{account}/analysis/consumptions` | consumption: `type` 0 = one day (24 hourly values in `data`, 96 quarter-hours in `additionalData`), 2 = one month (one value per day, per category) |
-| `GET /api/consumptionData` | monthly values by band (not used: they do not match calendar months) |
+| `GET /api/consumptionData` | monthly meter readings by band, per supply: used for the supplies without the consumption analysis (see below) |
 
 - **Day view.** `startTime` and `endTime` are the local midnights of the day in UTC. On the days the clock changes
   the server labels the hours wrongly; the client rebuilds them from the position of the values and skips a day
@@ -102,3 +102,30 @@ Same call, `analysis/consumptions`, with the `contractId` and the `houseId` of t
   made up, the month is 0-based).
 - In the energy profile the `GAS` entry has `contractPower` 0 and its own `serviceStart`/`serviceLastData` (epoch
   seconds; `serviceLastData` was the start of the last month with a reading).
+
+## Monthly readings (measured on 2026-11-30)
+`GET /api/consumptionData?codiceContoCliente=<account>` answers also for the supplies without the consumption analysis
+(`flagMidori` false), whose energy profile is never asked. One entry per supply:
+
+```json
+{"supplies": [
+  {"pdf": "<codicePdf>", "type": "LUCE", "showChart": true, "consumptions": [
+    {"month": "Ott", "numericalMonth": 9, "year": "2026", "lastYear": "2025", "lastYearConsumptions": null,
+     "lastYearPercentDiff": null, "isPartial": false, "lastReadingDate": "31/10/2026",
+     "consumptionsF1": 120, "consumptionsF2": 90, "consumptionsF3": 110, "consumptionsF2F3": 200}]},
+  {"pdf": "<codicePdf>", "type": "GAS", "showChart": true, "consumptions": [
+    {"month": "Ott", "numericalMonth": 9, "year": "2026", "isPartial": false, "lastReadingDate": "31/10/2026",
+     "consumptions": 25}]}]}
+```
+
+(values made up)
+
+- `pdf` is the `codicePdf` of the list of supplies: it ties each entry to its supply. `type` is `LUCE` or `GAS`.
+- `numericalMonth` is 0-based. The values are integers: kWh per band for electricity, Smc for gas.
+- `lastReadingDate` (`dd/mm/yyyy`) is the date of the reading: on the account measured it was the last day of the month,
+  but the values are periods between readings, not calendar months. The integration spreads each one over the days
+  from the day after the previous reading to its date; the first one, or one more than 62 days after the previous,
+  covers one month back. A reading with `isPartial: true` is skipped.
+- On the account measured the analysis of electricity started some days after the supply: the reading of the first
+  month covers the whole month, the analysis only its days. How many months the list keeps is not known yet: the
+  integration keeps the readings it has seen.

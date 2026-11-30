@@ -65,8 +65,11 @@ def ws_info(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg
     entries = [
         entry_info(entry.entry_id, entry.title, entry.runtime_data)
         for entry in hass.config_entries.async_entries(DOMAIN)
-        # The cards show electricity only (hours and bands): gas is in the Energy dashboard and in its sensors.
-        if entry.state is ConfigEntryState.LOADED and entry.runtime_data.commodity == COMMODITY_POWER
+        # The cards show electricity only (hours and bands): gas is in the Energy dashboard and in its sensors, as
+        # the supplies with the monthly readings only, which have no hours.
+        if entry.state is ConfigEntryState.LOADED
+        and entry.runtime_data.commodity == COMMODITY_POWER
+        and entry.runtime_data.needs_analysis
     ]
     connection.send_result(msg["id"], {"entries": entries})
 
