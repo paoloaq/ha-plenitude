@@ -6,6 +6,11 @@ All notable changes to this project are listed here. The format follows
 
 ## [Unreleased]
 
+### Added
+- **Readings of the gas meter.** New sensors of a gas supply: *Meter reading* (the index, with its day and who read it)
+  and *Day of the meter reading*, plus the binary sensor *Self-reading open*, on while the customer area accepts a
+  self-reading. Read from `storico-letture` at every sync; a failure keeps the last values and does not fail the sync.
+
 ### Fixed
 - Gas: a value of the current month (a self-reading, for example) was spread over all the days of the month, future
   days included. The current month is now spread only once it is over; until then only its real days before today

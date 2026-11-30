@@ -187,6 +187,7 @@ class GasPortal(FakePortal):
     months: dict[tuple[int, int], float] = field(default_factory=dict)
     gas_days: dict[date, float] = field(default_factory=dict)
     years_asked: list[int] = field(default_factory=list)
+    supply_meter: str | None = None  # matricolaContatore of the gas supply
 
 
 class FakeGasClient(FakeClient):
@@ -195,7 +196,15 @@ class FakeGasClient(FakeClient):
     async def get_supplies(self, account) -> list[Supply]:
         return [
             *await super().get_supplies(account),
-            Supply(kind="GAS", pod=None, pdr=PDR, contract_id="7", house_id="20", address="Via di prova 1"),
+            Supply(
+                kind="GAS",
+                pod=None,
+                pdr=PDR,
+                contract_id="7",
+                house_id="20",
+                address="Via di prova 1",
+                meter=self.portal.supply_meter,
+            ),
         ]
 
     async def get_gas_year(self, account, supply, year: int) -> GasYear:

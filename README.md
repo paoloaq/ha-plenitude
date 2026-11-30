@@ -205,7 +205,9 @@ again at every sync.
 gas supply the costs *per kWh* are per Smc.
 
 **Sensors.** *Last month available* (its first day), *Gas consumption of the last month* (m³) and, with a price or
-costs, *Gas cost of the last month*.
+costs, *Gas cost of the last month*. From the readings of the meter: *Meter reading* (the index, as on the meter, with
+the day and who read it as attributes), *Day of the meter reading*, and the binary sensor *Self-reading open*, on while
+the customer area accepts a self-reading (the first and last day of the window as attributes), handy for a reminder.
 
 **Energy dashboard.** **Settings → Dashboards → Energy → Gas consumption → Add gas source**, statistic *Plenitude gas
 consumption* (*Plenitude gas consumo* on an Italian server), and its cost statistic as total costs.

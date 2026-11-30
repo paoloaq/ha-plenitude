@@ -102,3 +102,32 @@ Same call, `analysis/consumptions`, with the `contractId` and the `houseId` of t
   made up, the month is 0-based).
 - In the energy profile the `GAS` entry has `contractPower` 0 and its own `serviceStart`/`serviceLastData` (epoch
   seconds; `serviceLastData` was the start of the last month with a reading).
+
+## Readings of the meter (measured on 2026-11-30)
+`GET /api/autoletture/{account}/storico-letture?provenienza=` (as the web app asks it) gives the readings of the gas
+meter of the account and the window of the self-reading:
+
+```json
+{"codiceEsito": "OK", "codiceMisuratore": "<matricolaContatore>", "commodity": "DUAL",
+ "dataAutoletturaDa": null, "dataAutoletturaA": null,
+ "elencoLetture": [
+   {"dataLettura": "31/10/2026", "numPagina": "1", "segnanteFinaleMisuratore": "1234", "statoAGL": "VALID",
+    "tipoLettura": "Distributore"},
+   {"dataLettura": "31/10/2026", "numPagina": "1", "segnanteFinaleMisuratore": "1234", "statoAGL": null,
+    "tipoLettura": "LETTURA DISTRIBUTORE"}],
+ "ultimaLettura": {"dataLettura": "31/10/2026", "segnanteFinaleMisuratore": "1234", "statoAGL": "VALID",
+                   "tipoLettura": "Distributore"},
+ "statoConto": "ATTIVO", "operationId": "…"}
+```
+
+(values made up)
+
+- `codiceMisuratore` is the `matricolaContatore` of the gas supply in the list of supplies; the index
+  (`segnanteFinaleMisuratore`) is text. The same reading may be listed twice, by two systems.
+- `dataAutoletturaDa`/`dataAutoletturaA` are null while the self-reading is closed; the web app shows them as "dal …
+  al …". The integration reads them as `dd/mm/yyyy` or ISO.
+- Sending a self-reading (not used by the integration): `POST /api/autoletture/{account}/autolettura` with
+  `{"matricolaContatore": …, "modalita_acquisizione": "MANUALE", "valore_autolettura": "<index>"}` (read in the
+  web app bundle, never sent).
+- Bills: `GET /c360/api/conti/{account}/bollette` answered 200 with an empty body on an account without bills yet.
+

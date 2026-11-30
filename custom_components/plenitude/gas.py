@@ -26,6 +26,7 @@ from collections.abc import Mapping
 from datetime import date
 from functools import partial
 
+import aiohttp
 from homeassistant.components.recorder.models import StatisticData, StatisticMeanType, StatisticMetaData
 from homeassistant.components.recorder.statistics import async_add_external_statistics
 from homeassistant.const import UnitOfVolume
@@ -33,7 +34,7 @@ from homeassistant.helpers.update_coordinator import UpdateFailed
 from homeassistant.util import dt as dt_util
 from homeassistant.util.unit_conversion import VolumeConverter
 
-from .api import ROME, GasYear, PlenitudeBadRequest, Supply, safe_error
+from .api import ROME, GasYear, PlenitudeBadRequest, PlenitudeError, Supply, safe_error
 from .bands import F1
 from .const import (
     COMMODITY_GAS,
@@ -227,6 +228,7 @@ class GasCoordinator(PlenitudeCoordinator):
         self._state["gas_days"] = {d.isoformat(): v for d, v in sorted(days.items())}
         series = gas_series(months, days, today)
         await self._write(series)
+        await self._update_meter()
         self._state["gaps_checked"] = today.isoformat()
         await self._save()
         return self._gas_summary(series)
@@ -271,10 +273,51 @@ class GasCoordinator(PlenitudeCoordinator):
         self._state["price_signature"] = signature
         await self._written()
 
+    async def _update_meter(self) -> None:
+        """The readings of the meter and the window of the self-reading, at every sync.
+
+        Best effort: a failure keeps what was read before and does not fail the consumption. Readings of another
+        meter (the account has more gas supplies) are not used.
+        """
+        assert self._account
+        account = self._account
+        try:
+            readings = await self._call(lambda: self.client.get_meter_readings(account))
+        except (PlenitudeError, aiohttp.ClientError, TimeoutError) as err:
+            _LOGGER.debug("Plenitude gas: readings of the meter not available: %s", safe_error(err))
+            return
+        meter = self.supply.meter if self.supply else None
+        if readings.meter and meter and readings.meter != meter:
+            _LOGGER.debug("Plenitude gas: the readings of the account belong to another meter")
+            self._state.pop("meter", None)
+            return
+        last = readings.last
+        self._state["meter"] = {
+            "reading": last.value if last else None,
+            "day": last.day.isoformat() if last else None,
+            "kind": last.kind if last else None,
+            "window_from": readings.window_from.isoformat() if readings.window_from else None,
+            "window_to": readings.window_to.isoformat() if readings.window_to else None,
+        }
+
+    def _meter_data(self) -> dict:
+        stored = self._state.get("meter") or {}
+
+        def day(key: str) -> date | None:
+            return date.fromisoformat(stored[key]) if stored.get(key) else None
+
+        return {
+            "meter_reading": stored.get("reading"),
+            "meter_reading_day": day("day"),
+            "meter_reading_kind": stored.get("kind"),
+            "self_reading_from": day("window_from"),
+            "self_reading_to": day("window_to"),
+        }
+
     def _gas_summary(self, series: dict[date, float]) -> PlenitudeData:
-        """The last day and the last month with consumption."""
+        """The last day and the last month with consumption, and the readings of the meter."""
         if not series:
-            return PlenitudeData()
+            return PlenitudeData(**self._meter_data())
         last_day = max(series)
         month = (last_day.year, last_day.month)
         volume = sum(value for day, value in series.items() if (day.year, day.month) == month)
@@ -285,6 +328,7 @@ class GasCoordinator(PlenitudeCoordinator):
             last_month=date(*month, 1),
             last_month_volume=round(volume, 3),
             last_month_cost=round(volume * self.smc_price, 2) if self.has_cost else None,
+            **self._meter_data(),
         )
 
     async def _summary(self) -> PlenitudeData:

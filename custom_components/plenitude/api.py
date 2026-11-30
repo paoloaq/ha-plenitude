@@ -121,6 +121,7 @@ class Supply:
     analysis: bool | None = None  # ``flagMidori`` of the list of supplies: the consumption analysis is available
     status: str | None = None  # ``status`` of the list of supplies, for example ``ATTIVO``
     user_type: str | None = None  # ``tipoUtente``: ``RETAIL`` (households) or ``PMI`` (businesses)
+    meter: str | None = None  # ``matricolaContatore``: serial number of the meter (personal data: never log it)
 
     @property
     def is_gas(self) -> bool:
@@ -174,6 +175,31 @@ class MonthConsumption:
     status: str | None
     days: dict[str, dict[date, float]]
     names: dict[str, str]
+
+
+@dataclass
+class MeterReading:
+    """One reading of the meter: its index (``segnanteFinaleMisuratore``, m³ for gas), who read it, when."""
+
+    day: date
+    value: int
+    kind: str | None  # ``tipoLettura``, for example ``Distributore`` (the distributor) or a self-reading
+    valid: bool | None  # ``statoAGL``: ``VALID``, or unknown
+
+
+@dataclass
+class MeterReadings:
+    """``storico-letture``: the readings of the meter of the account and the window of the self-reading."""
+
+    meter: str | None  # ``codiceMisuratore``: the serial number of the meter they belong to
+    window_from: date | None  # ``dataAutoletturaDa``: first day a self-reading is accepted, None when closed
+    window_to: date | None  # ``dataAutoletturaA``: last day
+    readings: list[MeterReading]
+
+    @property
+    def last(self) -> MeterReading | None:
+        """The most recent reading (a valid one first, among those of the same day)."""
+        return max(self.readings, key=lambda r: (r.day, r.valid is True), default=None)
 
 
 @dataclass
@@ -327,6 +353,50 @@ def _match_profile(supplies: list[Supply], item: dict[str, Any]) -> None:
         if not supply.is_gas:
             supply.contract_power = _power(item.get("contractPower"))
         return
+
+
+def _any_date(value: Any) -> date | None:
+    """A date as the customer area writes it: ``dd/mm/yyyy`` or ISO (``yyyy-mm-dd``, maybe with a time)."""
+    text = str(value or "")
+    for pattern, length in (("%d/%m/%Y", 10), ("%Y-%m-%d", 10)):
+        try:
+            return datetime.strptime(text[:length], pattern).date()
+        except ValueError:
+            continue
+    return None
+
+
+def meter_readings(data: Any) -> MeterReadings:
+    """The answer of ``storico-letture`` (capture of 2026-11-30): ``elencoLetture`` and ``ultimaLettura`` hold
+    ``dataLettura`` (``dd/mm/yyyy``), ``segnanteFinaleMisuratore`` (the index, as text), ``tipoLettura`` and
+    ``statoAGL``; the same reading may be listed twice, by two systems (``Distributore`` and ``LETTURA
+    DISTRIBUTORE``). ``dataAutoletturaDa``/``dataAutoletturaA`` are null while the self-reading is closed."""
+    data = data or {}
+    readings: dict[tuple[date, int], MeterReading] = {}
+    for item in [*(data.get("elencoLetture") or []), data.get("ultimaLettura") or {}]:
+        day = _any_date(item.get("dataLettura"))
+        try:
+            value = int(str(item.get("segnanteFinaleMisuratore")).strip())
+        except ValueError:
+            continue
+        if day is None:
+            continue
+        state = item.get("statoAGL")
+        reading = MeterReading(
+            day=day,
+            value=value,
+            kind=item.get("tipoLettura") or None,
+            valid=True if state == "VALID" else None,
+        )
+        known = readings.get((day, value))
+        if known is None or (reading.valid and not known.valid):
+            readings[(day, value)] = reading
+    return MeterReadings(
+        meter=data.get("codiceMisuratore") or None,
+        window_from=_any_date(data.get("dataAutoletturaDa")),
+        window_to=_any_date(data.get("dataAutoletturaA")),
+        readings=sorted(readings.values(), key=lambda r: r.day),
+    )
 
 
 def year_period(year: int) -> dict[str, str]:
@@ -625,6 +695,7 @@ class PlenitudeClient:
                 analysis=item.get("flagMidori") if isinstance(item.get("flagMidori"), bool) else None,
                 status=item.get("status") or None,
                 user_type=item.get("tipoUtente") or None,
+                meter=item.get("matricolaContatore") or None,
             )
             for item in (data or {}).get("fornitura", [])
         ]
@@ -747,6 +818,13 @@ class PlenitudeClient:
                     if (day.year, day.month) == (year, month):
                         days[day] = float(entry["consumption"])
         return days
+
+    async def get_meter_readings(self, account: Account) -> MeterReadings:
+        """Readings of the meter and window of the self-reading (``storico-letture``, as the web app asks it)."""
+        data = await self._service(
+            "GET", f"/api/autoletture/{account.account_code}/storico-letture", params={"provenienza": ""}
+        )
+        return meter_readings(data)
 
     async def _consumptions(self, account: Account, supply: Supply, period: dict[str, str]) -> Any:
         if not supply.contract_id or not supply.house_id:

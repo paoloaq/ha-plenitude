@@ -109,6 +109,12 @@ class PlenitudeData:
     last_month: date | None = None
     last_month_volume: float | None = None
     last_month_cost: float | None = None
+    # Gas: the last reading of the meter (index in m³, day, who read it) and the window of the self-reading.
+    meter_reading: int | None = None
+    meter_reading_day: date | None = None
+    meter_reading_kind: str | None = None
+    self_reading_from: date | None = None
+    self_reading_to: date | None = None
 
 
 def _days(first: date, last: date) -> Iterator[date]:
@@ -348,6 +354,7 @@ class PlenitudeCoordinator(DataUpdateCoordinator[PlenitudeData]):
             contract_id=cached["contract_id"],
             house_id=cached["house_id"],
             contract_power=cached.get("contract_power"),
+            meter=cached.get("meter"),
         )
         return True
 
@@ -374,6 +381,7 @@ class PlenitudeCoordinator(DataUpdateCoordinator[PlenitudeData]):
                     "contract_id": supply.contract_id,
                     "house_id": supply.house_id,
                     "contract_power": supply.contract_power,
+                    "meter": supply.meter,
                     "checked": dt_util.now(ROME).date().isoformat(),
                 }
                 return

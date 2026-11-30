@@ -204,7 +204,10 @@ riscritto. Gli ultimi tre mesi vengono richiesti di nuovo a ogni aggiornamento.
 per una fornitura gas i costi *per kWh* sono per Smc.
 
 **Sensori.** *Ultimo mese disponibile* (il suo primo giorno), *Consumo gas dell'ultimo mese* (m³) e, con un prezzo o
-dei costi, *Costo gas dell'ultimo mese*.
+dei costi, *Costo gas dell'ultimo mese*. Dalle letture del contatore: *Lettura del contatore* (l'indice, come sul
+contatore, con il giorno e chi l'ha letta come attributi), *Data della lettura del contatore* e il sensore binario
+*Autolettura aperta*, acceso mentre l'area clienti accetta un'autolettura (primo e ultimo giorno della finestra come
+attributi), comodo per un promemoria.
 
 **Dashboard Energia.** **Impostazioni → Dashboard → Energia → Consumo di gas → Aggiungi fonte di gas**, statistica
 *Plenitude gas consumo*, e la sua statistica del costo come costi totali.

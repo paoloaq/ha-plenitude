@@ -13,6 +13,7 @@ from custom_components.plenitude.api import (
     ROME,
     Account,
     DayConsumption,
+    MeterReadings,
     MonthConsumption,
     PlenitudeBadRequest,
     PlenitudeError,
@@ -55,6 +56,8 @@ class FakePortal:
     renewals: int = 0
     expire_next: int = 0  # the next requests of days find the portal session over (HTTP 406)
     down: bool = False  # the customer area cannot be reached
+    meter: MeterReadings | None = None  # storico-letture: readings of the meter and window of the self-reading
+    meter_requests: int = 0
 
     def available(self, day: date) -> bool:
         return day in self.days and day not in self.hidden
@@ -102,6 +105,10 @@ class FakeClient:
                 contract_power=4.5,
             )
         ]
+
+    async def get_meter_readings(self, account) -> MeterReadings:
+        self.portal.meter_requests += 1
+        return self.portal.meter or MeterReadings(meter=None, window_from=None, window_to=None, readings=[])
 
     async def get_day(self, account, supply, day: date) -> DayConsumption:
         self.portal.day_requests.append(day)

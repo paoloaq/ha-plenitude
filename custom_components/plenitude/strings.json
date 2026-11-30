@@ -129,6 +129,33 @@
       },
       "costo_ultimo_mese": {
         "name": "Gas cost of the last month"
+      },
+      "lettura_contatore": {
+        "name": "Meter reading",
+        "state_attributes": {
+          "day": {
+            "name": "Day"
+          },
+          "kind": {
+            "name": "Read by"
+          }
+        }
+      },
+      "data_lettura_contatore": {
+        "name": "Day of the meter reading"
+      }
+    },
+    "binary_sensor": {
+      "autolettura_aperta": {
+        "name": "Self-reading open",
+        "state_attributes": {
+          "from": {
+            "name": "From"
+          },
+          "to": {
+            "name": "To"
+          }
+        }
       }
     }
   },

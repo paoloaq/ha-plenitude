@@ -1,5 +1,6 @@
 """Sensors: the last day with data, its consumption and its cost (energy, costs per kWh and percentages on them, no
-periodic costs). Gas: the last month with a reading, its volume and its cost.
+periodic costs). Gas: the last month with a reading, its volume and its cost; the last reading of the meter (its
+index, as on the meter) and its day.
 
 They have no ``state_class`` on purpose: the history is in the imported statistics, and a sensor with a
 state class would produce a second, misplaced copy (the values refer to two days ago).
@@ -27,6 +28,7 @@ from .texts import text
 class PlenitudeSensorDescription(SensorEntityDescription):
     value: Callable[[PlenitudeData], float | date | None]
     needs_cost: bool = False
+    attributes: Callable[[PlenitudeData], dict] | None = None
 
 
 SENSORS = (
@@ -70,6 +72,24 @@ GAS_SENSORS = (
         native_unit_of_measurement=UnitOfVolume.CUBIC_METERS,
         suggested_display_precision=1,
         value=lambda data: data.last_month_volume,
+    ),
+    PlenitudeSensorDescription(
+        key="lettura_contatore",
+        translation_key="lettura_contatore",
+        device_class=SensorDeviceClass.GAS,
+        native_unit_of_measurement=UnitOfVolume.CUBIC_METERS,
+        suggested_display_precision=0,
+        value=lambda data: data.meter_reading,
+        attributes=lambda data: {
+            "day": data.meter_reading_day.isoformat() if data.meter_reading_day else None,
+            "kind": data.meter_reading_kind,
+        },
+    ),
+    PlenitudeSensorDescription(
+        key="data_lettura_contatore",
+        translation_key="data_lettura_contatore",
+        device_class=SensorDeviceClass.DATE,
+        value=lambda data: data.meter_reading_day,
     ),
     PlenitudeSensorDescription(
         key="costo_ultimo_mese",
@@ -116,3 +136,9 @@ class PlenitudeSensor(CoordinatorEntity[PlenitudeCoordinator], SensorEntity):
         if self.coordinator.data is None:
             return None
         return self.entity_description.value(self.coordinator.data)
+
+    @property
+    def extra_state_attributes(self) -> dict | None:
+        if self.coordinator.data is None or self.entity_description.attributes is None:
+            return None
+        return self.entity_description.attributes(self.coordinator.data)
