@@ -4,65 +4,80 @@ All notable changes to this project are listed here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses
 [semantic versioning](https://semver.org/).
 
-## [Unreleased]
+## [0.7.0] - 2026-12-11
 
 ### Added
 - **Gas in kWh.** The options of a gas supply have the unit of the consumption: m³ (default, as before) or kWh, Smc ×
   the calorific value (PCS, kWh/Smc, suggested 10.7). The statistic, the sensor of the last month and the cards follow
   the unit; prices and costs stay per Smc. Changing the unit or the PCS rewrites the gas consumption statistic.
+  Contributed by [manolobattistadev](https://github.com/manolobattistadev) in
+  [#11](https://github.com/paoloaq/ha-plenitude/pull/11).
 - **Gas in the cards.** Both cards accept a gas entry: volume in m³ and cost (volume × price per Smc, with the costs and
-  the percentages), without bands or categories; the day view says that gas has one value per day. The current bill of
-  a gas supply starts from the billing period of its last data, since gas comes about a month late. `plenitude/info`
-  now lists the gas entries too, with `commodity`, no band statistics and no categories; a card without `entry` keeps
-  showing the first electricity entry, also when a gas entry was created before it. The test harness has a synthetic
-  gas supply.
+  the percentages), without bands or categories; the day view says that gas has one value per day. The current bill of a
+  gas supply starts from the billing period of its last data, since gas comes about a month late. `plenitude/info` now
+  lists the gas entries too, with `commodity`, no band statistics and no categories; a card without `entry` keeps
+  showing the first electricity entry, also when a gas entry was created before it. The test harness has a synthetic gas
+  supply. Contributed by [manolobattistadev](https://github.com/manolobattistadev) in
+  [#10](https://github.com/paoloaq/ha-plenitude/pull/10).
 - **Event `plenitude_new_data`** when a sync brings newer data: a new day for electricity, a new month for gas, with its
   consumption, unit and cost, for automations (for example a notification when the gas reading arrives). Not fired by
   the first import, nor again after a restart: the last data announced is kept in the storage of the entry. For gas the
   month is the last one before the current month with a reading, as in the statistics, and the unit follows the
   statistic (m³, or kWh with the gas in kWh). For electricity the day must have all its hours: a day given in part
-  (provisional data) is announced once complete, with its whole consumption.
+  (provisional data) is announced once complete, with its whole consumption. Contributed by
+  [manolobattistadev](https://github.com/manolobattistadev) in [#12](https://github.com/paoloaq/ha-plenitude/pull/12).
 
 ### Changed
 - Configuration: the supplies that are not offered (no consumption analysis, for example a new gas supply without a
-  reading yet) are listed with the reason ([#6](https://github.com/paoloaq/ha-plenitude/issues/6)). With one of them
-  the choice of the supply is shown also for a single supply; when the others are configured the flow says so instead
-  of "already configured"; when none is usable, a dedicated error lists them.
-- Configuration: an electricity supply without the consumption analysis says how to get it: turn on **Energy
-  Tracker** in the Plenitude app (free, electricity with a 2G meter only), then try again after a few minutes (on an
-  account without the analysis, the supplies could be added a few minutes after it was turned on). The same hint is
-  in the error of an electricity entry whose supply has no analysis, in the warning of the log and in the README
-  (*Requirements* and *Troubleshooting*). Gas supplies keep the text they had: Energy Tracker is not for gas.
+  reading yet) are listed with the reason ([#6](https://github.com/paoloaq/ha-plenitude/issues/6)). With one of them the
+  choice of the supply is shown also for a single supply; when the others are configured the flow says so instead of
+  "already configured"; when none is usable, a dedicated error lists them. Contributed by
+  [manolobattistadev](https://github.com/manolobattistadev) in [#9](https://github.com/paoloaq/ha-plenitude/pull/9).
+- Configuration: an electricity supply without the consumption analysis says how to get it: turn on **Energy Tracker**
+  in the Plenitude app (free, electricity with a 2G meter only), then try again after a few minutes (on an account
+  without the analysis, the supplies could be added a few minutes after it was turned on). The same hint is in the error
+  of an electricity entry whose supply has no analysis, in the warning of the log and in the README (*Requirements* and
+  *Troubleshooting*). Gas supplies keep the text they had: Energy Tracker is not for gas. Contributed by
+  [paolo-trivi](https://github.com/paolo-trivi) in [#14](https://github.com/paoloaq/ha-plenitude/pull/14).
 
 ### Fixed
-- A day given by the customer area with only some of its hours stayed incomplete for good: the daily check asked
-  again only the days without any hour. Now it asks again the days of the last two weeks that do not have all their
-  hours (23, 24 or 25); a new answer replaces the stored hours of its day unless it has fewer of them.
-- The estimated categories of a day that came after its hours were never imported (the categories were read only
-  with new hours, and written only from the first new day). The daily check now reads again the months of the days
-  of the last two weeks with consumption but without categories, when the supply has categories.
+- A day given by the customer area with only some of its hours stayed incomplete for good: the daily check asked again
+  only the days without any hour. Now it asks again the days of the last two weeks that do not have all their hours (23,
+  24 or 25); a new answer replaces the stored hours of its day unless it has fewer of them. Contributed by
+  [paolo-trivi](https://github.com/paolo-trivi) in [#16](https://github.com/paoloaq/ha-plenitude/pull/16).
+- The estimated categories of a day that came after its hours were never imported (the categories were read only with
+  new hours, and written only from the first new day). The daily check now reads again the months of the days of the
+  last two weeks with consumption but without categories, when the supply has categories. Contributed by
+  [paolo-trivi](https://github.com/paolo-trivi) in [#16](https://github.com/paoloaq/ha-plenitude/pull/16).
 - Login: Gigya's rate limit (error 403048, too many requests) started the re-authentication and was shown as refused
-  credentials, so entering the password again made it worse. It is now a temporary error: the configuration says to
-  wait a few minutes, a configured entry tries again later without asking for the password. An account pending
-  registration or verification (206xxx) now asks the user instead of signing in with the password at every update;
-  in the configuration, server errors (5xxxxx) show *cannot reach the customer area* instead of *credentials refused*.
+  credentials, so entering the password again made it worse. It is now a temporary error: the configuration says to wait
+  a few minutes, a configured entry tries again later without asking for the password. An account pending registration
+  or verification (206xxx) now asks the user instead of signing in with the password at every update; in the
+  configuration, server errors (5xxxxx) show *cannot reach the customer area* instead of *credentials refused*.
+  Contributed by [paolo-trivi](https://github.com/paolo-trivi) in
+  [#17](https://github.com/paoloaq/ha-plenitude/pull/17).
 - Gas: when the series got shorter (real days of the current month that the daily view no longer gives, a reading
-  withdrawn), the rows after its new last day stayed in the statistics with their old values and sums, and the
-  Energy dashboard kept showing them. The statistics are now cleared and rewritten when the last day stored in the
-  recorder is after the last day of the series.
-- Gas: the customer area gives the m³ measured by the meter, not Smc, while prices and costs are per Smc: the cost
-  and the kWh were off by the conversion coefficient C of the bill (Smc = m³ × C). The options of a gas supply have
-  the **coefficient C** (Smc per m³, from the bill; 1 by default, as before): the cost is m³ × C × the price per Smc,
-  the kWh m³ × C × PCS, also in the sensors, in the cards and in the event `plenitude_new_data`. Changing it rewrites
-  the gas statistics. The texts no longer say that a Smc is a m³.
-- Gas: a value of the current month (a self-reading, for example) was spread over all the days of the month, future
-  days included. The current month is now spread only once it is over; until then only its real days before today
-  are used.
-- Requests to Gigya and to the customer area had no timeout: aiohttp waits up to 5 minutes and Home Assistant's
-  sessions set none, so a request left hanging held the update, or the configuration, for that long. Every request
-  now gives up after 60 seconds (15 to connect) and the update is retried later.
+  withdrawn), the rows after its new last day stayed in the statistics with their old values and sums, and the Energy
+  dashboard kept showing them. The statistics are now cleared and rewritten when the last day stored in the recorder is
+  after the last day of the series. Contributed by [paolo-trivi](https://github.com/paolo-trivi) in
+  [#18](https://github.com/paoloaq/ha-plenitude/pull/18).
+- Gas: the customer area gives the m³ measured by the meter, not Smc, while prices and costs are per Smc: the cost and
+  the kWh were off by the conversion coefficient C of the bill (Smc = m³ × C). The options of a gas supply have the
+  **coefficient C** (Smc per m³, from the bill; 1 by default, as before): the cost is m³ × C × the price per Smc, the
+  kWh m³ × C × PCS, also in the sensors, in the cards and in the event `plenitude_new_data`. Changing it rewrites the
+  gas statistics. The texts no longer say that a Smc is a m³. Contributed by
+  [paolo-trivi](https://github.com/paolo-trivi) in [#15](https://github.com/paoloaq/ha-plenitude/pull/15).
+- Gas: a value of the current month (a self-reading, for example) was spread over all the days of the month, future days
+  included. The current month is now spread only once it is over; until then only its real days before today are used.
+  Contributed by [manolobattistadev](https://github.com/manolobattistadev) in
+  [#3](https://github.com/paoloaq/ha-plenitude/pull/3).
+- Requests to Gigya and to the customer area had no timeout: aiohttp waits up to 5 minutes and Home Assistant's sessions
+  set none, so a request left hanging held the update, or the configuration, for that long. Every request now gives up
+  after 60 seconds (15 to connect) and the update is retried later. Contributed by
+  [paolo-trivi](https://github.com/paolo-trivi) in [#22](https://github.com/paoloaq/ha-plenitude/pull/22).
 - Removing an entry closed only its Gigya login: the session of the customer area stayed open on the portal until it
-  expired. The removal now also logs out of the customer area, with the account of the saved supply.
+  expired. The removal now also logs out of the customer area, with the account of the saved supply. Contributed by
+  [paolo-trivi](https://github.com/paolo-trivi) in [#23](https://github.com/paoloaq/ha-plenitude/pull/23).
 
 ## [0.6.0] - 2026-11-26
 
