@@ -63,6 +63,9 @@ It is an integration, not an add-on: it works with every installation type (Home
 - An **electricity** supply for which the customer area shows the consumption analysis (consumption every
   15 minutes, usually available with second-generation smart meters), or a **gas** supply for which it shows the
   consumption (monthly, or daily with the meters that send daily readings).
+- For electricity, the consumption analysis comes with **Energy Tracker**, a free service of Plenitude for electricity
+  with a 2G meter only: if the configuration says that an electricity supply has no consumption analysis, turn on
+  Energy Tracker in the Plenitude app and try again after a few minutes (see [Troubleshooting](#troubleshooting)).
 
 ## Installation
 
@@ -392,6 +395,13 @@ To report a vulnerability, see [SECURITY.md](SECURITY.md).
   2026.9 earlier versions lost the session cookies (see [docs/protocol.md](docs/protocol.md)). If it still
   happens, check that the customer area works in a browser, turn on the debug log and open an issue. Once
   configured, the integration signs in again by itself, at most every 15 minutes.
+- **"No consumption analysis" while adding the integration.** The customer area does not give the consumption
+  analysis for that supply. For electricity, turn on **Energy Tracker** in the Plenitude app (section *Consumi*;
+  free, electricity with a 2G meter only), wait a few minutes and add the integration again. After Energy Tracker is
+  turned on, the first data may take a few days to arrive: until then the sensors stay *unknown*. A first-generation
+  meter reads the consumption once a month, and Plenitude gives no consumption analysis for it. If the supply is
+  still not offered, open an issue with the warning of the log, which lists the supplies of the account without
+  their codes.
 - **Some days are missing.** The customer area itself sometimes has no data for some days. The integration asks
   again for the missing or incomplete days of the last two weeks, once a day, and reads again the estimated
   categories of the days that do not have them yet.

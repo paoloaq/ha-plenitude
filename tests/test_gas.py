@@ -513,3 +513,27 @@ async def test_gas_statistics_in_kwh(recorder_mock, hass: HomeAssistant, freezer
     assert len(volume) == 31 and volume[-1]["sum"] == pytest.approx(31.0)
     metadata = await get_instance(hass).async_add_executor_job(lambda: get_metadata(hass, statistic_ids={VOLUME}))
     assert metadata[VOLUME][1]["unit_of_measurement"] == "m³"
+
+
+@pytest.mark.parametrize(
+    ("code", "commodity", "reason"),
+    [(POD, None, "analysis_unavailable_power"), (PDR, COMMODITY_GAS, "analysis_unavailable")],
+)
+async def test_supply_without_the_analysis(
+    recorder_mock, hass: HomeAssistant, gas_portal: GasPortal, code: str, commodity: str | None, reason: str
+) -> None:
+    """A configured supply without the ids of the analysis: electricity says to check Energy Tracker, gas does not."""
+    bare = [
+        Supply(kind="LUCE", pod=POD, pdr=None, address="Via di prova 1"),
+        Supply(kind="GAS", pod=None, pdr=PDR, address="Via di prova 1"),
+    ]
+    data = {**CREDENTIALS, CONF_SUPPLY: supply_key(code)}
+    if commodity:
+        data[CONF_COMMODITY] = commodity
+    entry = MockConfigEntry(domain=DOMAIN, title="Plenitude", unique_id=supply_key(code), data=data, options={})
+    entry.add_to_hass(hass)
+    with patch.object(FakeGasClient, "get_supplies", AsyncMock(return_value=bare)):
+        await hass.config_entries.async_setup(entry.entry_id)
+        await hass.async_block_till_done()
+    assert entry.state is config_entries.ConfigEntryState.SETUP_RETRY
+    assert entry.error_reason_translation_key == reason

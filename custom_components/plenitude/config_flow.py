@@ -148,7 +148,8 @@ async def _usable_supplies(hass: HomeAssistant, email: str, password: str) -> tu
             INTEGRATION_VERSION,
             "supplies without the consumption analysis skipped"
             if usable
-            else "no supply with the consumption analysis",
+            else "no supply with the consumption analysis "
+            "(electricity: Energy Tracker in the Plenitude app, 2G meter only)",
             ", ".join(s.summary() for s in supplies) or "none",
         )
     elif not usable:
@@ -166,16 +167,21 @@ def _label(supply: Supply, lang: str) -> str:
     return f"{name}: {supply.address} ({code})" if supply.address else f"{name} ({code})"
 
 
+def _skipped_reason(supply: Supply) -> str:
+    if supply.analysis is not False:
+        return "skipped_not_yet"
+    return "skipped_no_analysis" if supply.is_gas else "skipped_no_analysis_power"
+
+
 def _skipped_text(skipped: list[Supply], lang: str) -> str:
     """The supplies not offered and why, one per line, empty without them. Only a list entry without the analysis
     (``flagMidori`` false) says why; the others may be new supplies waiting for a reading or skipped for other reasons
-    (no entry in the energy profile, an error of the portal), so their text says what is seen, not what will happen."""
+    (no entry in the energy profile, an error of the portal), so their text says what is seen, not what will happen.
+    For electricity it also says how to get the analysis: Energy Tracker, the service of Plenitude with Midori, which
+    is for electricity with a 2G meter only."""
     if not skipped:
         return ""
-    lines = [text(lang, "skipped")] + [
-        f"- {_label(s, lang)}: {text(lang, 'skipped_no_analysis' if s.analysis is False else 'skipped_not_yet')}"
-        for s in skipped
-    ]
+    lines = [text(lang, "skipped")] + [f"- {_label(s, lang)}: {text(lang, _skipped_reason(s))}" for s in skipped]
     return "\n\n" + "\n".join(lines)
 
 

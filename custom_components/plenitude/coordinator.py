@@ -384,7 +384,10 @@ class PlenitudeCoordinator(DataUpdateCoordinator[PlenitudeData]):
         for supply in supplies:
             if self._is_mine(supply, wanted):
                 if not supply.contract_id or not supply.house_id:
-                    raise UpdateFailed(translation_domain=DOMAIN, translation_key="analysis_unavailable")
+                    raise UpdateFailed(
+                        translation_domain=DOMAIN,
+                        translation_key="analysis_unavailable" if supply.is_gas else "analysis_unavailable_power",
+                    )
                 self._account, self.supply = account, supply
                 self._state["supply"] = {
                     CONF_SUPPLY: wanted,

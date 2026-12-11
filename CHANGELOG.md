@@ -28,6 +28,11 @@ All notable changes to this project are listed here. The format follows
   reading yet) are listed with the reason ([#6](https://github.com/paoloaq/ha-plenitude/issues/6)). With one of them
   the choice of the supply is shown also for a single supply; when the others are configured the flow says so instead
   of "already configured"; when none is usable, a dedicated error lists them.
+- Configuration: an electricity supply without the consumption analysis says how to get it: turn on **Energy
+  Tracker** in the Plenitude app (free, electricity with a 2G meter only), then try again after a few minutes (on an
+  account without the analysis, the supplies could be added a few minutes after it was turned on). The same hint is
+  in the error of an electricity entry whose supply has no analysis, in the warning of the log and in the README
+  (*Requirements* and *Troubleshooting*). Gas supplies keep the text they had: Energy Tracker is not for gas.
 
 ### Fixed
 - A day given by the customer area with only some of its hours stayed incomplete for good: the daily check asked

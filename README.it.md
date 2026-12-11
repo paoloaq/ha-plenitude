@@ -63,6 +63,9 @@ Un'integrazione di Home Assistant che porta in Home Assistant i consumi di luce 
 - Una fornitura di **luce** per cui l'area clienti mostra l'analisi dei consumi (consumi ogni 15 minuti, di solito
   disponibili con i contatori elettronici di seconda generazione), o una fornitura di **gas** per cui mostra i
   consumi (mensili, o giornalieri con i contatori che mandano letture giornaliere).
+- Per la luce, l'analisi dei consumi arriva con **Energy Tracker**, un servizio gratuito di Plenitude solo per la luce
+  con contatore 2G: se la configurazione dice che una fornitura di luce è senza analisi dei consumi, attiva Energy
+  Tracker nell'app Plenitude e riprova dopo qualche minuto (vedi [Problemi frequenti](#problemi-frequenti)).
 
 ## Installazione
 
@@ -391,6 +394,13 @@ Per segnalare una vulnerabilità vedi [SECURITY.md](SECURITY.md).
   versioni precedenti perdevano i cookie di sessione (vedi [docs/protocol.md](docs/protocol.md)). Se succede
   ancora, controlla che l'area clienti funzioni da un browser, accendi il log di debug e apri una segnalazione.
   Una volta configurata, l'integrazione rifà il login da sola, al massimo ogni 15 minuti.
+- **"Senza analisi dei consumi" quando aggiungi l'integrazione.** L'area clienti non dà l'analisi dei consumi per
+  quella fornitura. Per la luce, attiva **Energy Tracker** nell'app Plenitude (sezione *Consumi*; gratuito, solo luce
+  con contatore 2G), aspetta qualche minuto e aggiungi di nuovo l'integrazione. Dopo l'attivazione di Energy Tracker
+  i primi dati possono arrivare anche dopo qualche giorno: fino ad allora i sensori restano *sconosciuto*. Un
+  contatore di prima generazione legge i consumi una volta al mese, e per questo Plenitude non ne dà l'analisi dei
+  consumi. Se la fornitura continua a non essere proposta, apri una segnalazione con l'avviso del log, che elenca le
+  forniture del conto senza i loro codici.
 - **Mancano alcuni giorni.** A volte l'area clienti stessa non ha i dati di alcuni giorni. L'integrazione chiede
   di nuovo i giorni mancanti o incompleti delle ultime due settimane, una volta al giorno, e rilegge le categorie
   stimate dei giorni che non le hanno ancora.

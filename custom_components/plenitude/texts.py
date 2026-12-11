@@ -25,6 +25,8 @@ TEXTS = {
         "skipped": "Non disponibili:",
         "skipped_not_yet": "l'area clienti non ne fornisce ancora i consumi",
         "skipped_no_analysis": "senza analisi dei consumi nell'area clienti",
+        "skipped_no_analysis_power": "senza analisi dei consumi: attiva Energy Tracker nell'app Plenitude (solo luce "
+        "con contatore 2G), poi riprova tra qualche minuto",
     },
     ENGLISH: {
         "title": "Plenitude electricity",
@@ -38,6 +40,8 @@ TEXTS = {
         "skipped": "Not available:",
         "skipped_not_yet": "the customer area does not give its consumption yet",
         "skipped_no_analysis": "no consumption analysis in the customer area",
+        "skipped_no_analysis_power": "no consumption analysis: turn on Energy Tracker in the Plenitude app "
+        "(electricity with a 2G meter only), then try again in a few minutes",
     },
 }
 

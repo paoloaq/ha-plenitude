@@ -164,6 +164,9 @@
     "analysis_unavailable": {
       "message": "L'analisi dei consumi non è disponibile per la fornitura configurata."
     },
+    "analysis_unavailable_power": {
+      "message": "L'analisi dei consumi non è disponibile per la fornitura configurata: controlla che Energy Tracker sia attivo nell'app Plenitude (solo luce con contatore 2G)."
+    },
     "supply_missing": {
       "message": "La fornitura configurata non è più nell'account Plenitude."
     },

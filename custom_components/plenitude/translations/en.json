@@ -164,6 +164,9 @@
     "analysis_unavailable": {
       "message": "The consumption analysis is not available for the configured supply."
     },
+    "analysis_unavailable_power": {
+      "message": "The consumption analysis is not available for the configured supply: check that Energy Tracker is on in the Plenitude app (electricity with a 2G meter only)."
+    },
     "supply_missing": {
       "message": "The configured supply is no longer in the Plenitude account."
     },
