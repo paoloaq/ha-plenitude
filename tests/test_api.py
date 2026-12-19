@@ -232,6 +232,46 @@ def portal_with(supplies: list[dict], refused: set[str] = frozenset()) -> tuple[
     return client, asked
 
 
+def accounts_answer(answer) -> PlenitudeClient:
+    """Client whose list of the billing accounts answers ``answer`` (raised if it is an exception)."""
+    client = PlenitudeClient(SimpleNamespace())
+
+    async def service(method, path, *, params=None, body=None):
+        assert (method, path) == ("GET", "/api/contiServices/conti/A")
+        if isinstance(answer, BaseException):
+            raise answer
+        return answer
+
+    client._service = service
+    return client
+
+
+@pytest.mark.parametrize(
+    ("answer", "codes"),
+    [
+        ({"conto": [{"codice": "A", "tipo": "ATTIVO"}, {"codice": "B"}, {"codice": "B"}]}, ["A", "B"]),
+        ({"conto": [{"codice": 7}], "logHash": "x"}, ["A", "7"]),
+        ({"conto": []}, ["A"]),
+        (None, ["A"]),
+    ],
+)
+async def test_billing_accounts_default_first(answer, codes) -> None:
+    from custom_components.plenitude.api import Account
+
+    accounts = await accounts_answer(answer).get_accounts(Account("C", "A"))
+    assert [a.account_code for a in accounts] == codes
+    assert {a.client_code for a in accounts} == {"C"}
+
+
+async def test_billing_accounts_fall_back_to_the_default() -> None:
+    from custom_components.plenitude.api import Account, PlenitudeError, PlenitudeSessionExpired
+
+    accounts = await accounts_answer(PlenitudeError("HTTP 404")).get_accounts(Account("C", "A"))
+    assert [a.account_code for a in accounts] == ["A"]
+    with pytest.raises(PlenitudeSessionExpired):
+        await accounts_answer(PlenitudeSessionExpired("HTTP 401")).get_accounts(Account("C", "A"))
+
+
 async def test_energy_profile_of_an_electricity_supply() -> None:
     from custom_components.plenitude.api import Account
 

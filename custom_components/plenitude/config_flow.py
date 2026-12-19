@@ -133,7 +133,9 @@ async def _usable_supplies(hass: HomeAssistant, email: str, password: str) -> tu
         try:
             await client.login(email, password)
             account = await client.get_account()
-            supplies = await client.get_supplies(account)
+            supplies = []
+            for billing in await client.get_accounts(account):
+                supplies += await client.get_supplies(billing)
         finally:
             # Close the throw-away login: the integration opens its own one when the entry is set up.
             await client.logout(account)

@@ -378,10 +378,13 @@ class PlenitudeCoordinator(DataUpdateCoordinator[PlenitudeData]):
             return
         if not self.client.has_portal_session():
             await self._renew()
-        account = self._account = await self._call(self.client.get_account)
-        supplies = await self._call(lambda: self.client.get_supplies(account))
+        default = self._account = await self._call(self.client.get_account)
+        found: list[tuple[Account, Supply]] = []
+        for billing in await self._call(lambda: self.client.get_accounts(default)):
+            supplies = await self._call(lambda billing=billing: self.client.get_supplies(billing))
+            found += [(billing, supply) for supply in supplies]
         wanted = self.config_entry.data[CONF_SUPPLY]
-        for supply in supplies:
+        for account, supply in found:
             if self._is_mine(supply, wanted):
                 if not supply.contract_id or not supply.house_id:
                     raise UpdateFailed(
