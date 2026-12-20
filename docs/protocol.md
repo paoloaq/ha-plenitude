@@ -62,6 +62,7 @@ All under `https://eniplenitude.com/serviceDAp`, with the portal cookies.
 | Call | Content |
 |---|---|
 | `GET /api/c360/init` | customer and account codes |
+| `GET /api/contiServices/conti/{account}` | billing accounts of the customer, in `conto`: one entry per account with its `codice`, `tipo`, `commodity` (`listaContiV2Endpoint` of the web app, asked at the start of every session with the default account) |
 | `GET /api/contiServices/conti/{account}/lista-forniture` | supplies (POD, address, contract) |
 | `POST /api/profilo-energetico-services/{account}/users/{customer}/supplies` | supplies with the consumption analysis (house and contract ids, `contractPower` in kW). Body `{"pod": …, "pdr": …}`: as the web app, the POD of the electricity supply and the PDR of the first gas supply (`""` if none), asked only when a supply of the list has `flagMidori: true` |
 | `POST /api/profilo-energetico-services/{account}/analysis/consumptions` | consumption: `type` 0 = one day (24 hourly values in `data`, 96 quarter-hours in `additionalData`), 2 = one month (one value per day, per category) |

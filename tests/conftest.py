@@ -92,6 +92,9 @@ class FakeClient:
         self.portal.account_requests += 1
         return Account(client_code="C", account_code="A")
 
+    async def get_accounts(self, account) -> list[Account]:
+        return [account]
+
     async def get_supplies(self, account) -> list[Supply]:
         return [
             Supply(

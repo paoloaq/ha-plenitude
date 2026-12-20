@@ -4,6 +4,14 @@ All notable changes to this project are listed here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses
 [semantic versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Fixed
+- **Supplies on other billing accounts.** The integration read only the default billing account of the customer; a
+  supply on another account (for example the electricity, when the default account holds a closed gas supply) was
+  never offered. The supplies of every billing account are now listed, as the web app does
+  ([#24](https://github.com/paoloaq/ha-plenitude/issues/24)).
+
 ## [0.7.0] - 2026-12-11
 
 ### Added

@@ -635,6 +635,22 @@ class PlenitudeClient:
             raise PlenitudeSessionExpired("c360/init: no customer data (not logged in)")
         return Account(client_code=str(data["codiceCliente"]), account_code=str(data["codiceContoDefault"]))
 
+    async def get_accounts(self, account: Account) -> list[Account]:
+        """Every billing account of the customer, the default one first (``listaContiV2Endpoint`` of the web app).
+
+        If the list cannot be read, only the default account is returned.
+        """
+        try:
+            data = await self._service("GET", f"/api/contiServices/conti/{account.account_code}")
+        except PlenitudeSessionExpired:
+            raise
+        except PlenitudeError as err:
+            _LOGGER.warning("List of the billing accounts not available: %s", safe_error(err))
+            return [account]
+        entries = (data or {}).get("conto") or []
+        codes = dict.fromkeys(str(e["codice"]) for e in entries if e.get("codice"))
+        return [account] + [Account(account.client_code, code) for code in codes if code != account.account_code]
+
     async def get_supplies(self, account: Account) -> list[Supply]:
         """Supplies of the account, with the ``contractId``/``houseId`` needed by the consumption API.
 
